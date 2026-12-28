@@ -93,7 +93,58 @@ document.addEventListener("DOMContentLoaded", () => {
     alert(error ? error.message : "Şəkil yükləndi.");
   });
 });
+</script><input type="file" id="galleryUpload" accept="image/*" style="display:none">
+<script>
+(() => {
+  const URL = "https://bdowardlbhoolkpaoajl.supabase.co";
+  const KEY = window.SUPABASE_ANON_KEY || "";
+  const sb = window.supabase?.createClient(URL, KEY);
+  const input = document.getElementById("galleryUpload");
+
+  function killOldModal() {
+    document.querySelectorAll("div,section,dialog").forEach(el => {
+      const t = el.textContent || "";
+      if (t.includes("Закрывать") || t.includes("İdarəetmə —") || t.includes("Менеджмент")) {
+        if (el.offsetHeight > 120 && el.offsetWidth > 180) el.remove();
+      }
+    });
+  }
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button,a");
+    if (!btn) return;
+    const txt = btn.textContent.trim();
+    if (!/İdarəetmə|Управление|Management/i.test(txt)) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    killOldModal();
+
+    if (!sb) return alert("Supabase yüklənməyib.");
+    let { data } = await sb.auth.getSession();
+    if (!data?.session) {
+      const email = prompt("Admin e-poçt:", "jmax.group.world@gmail.com");
+      const password = prompt("Şifrə:");
+      if (!email || !password) return;
+      const res = await sb.auth.signInWithPassword({ email, password });
+      if (res.error) return alert(res.error.message);
+      data = res.data;
+    }
+    input.value = "";
+    input.click();
+  }, true);
+
+  input?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !sb) return;
+    const path = `img-${Date.now()}-${file.name.replace(/\s+/g, "_")}`;
+    const { error } = await sb.storage.from("gallery").upload(path, file);
+    alert(error ? error.message : "Şəkil yükləndi: " + path);
+  });
+})();
 </script>
+
 
 
 
