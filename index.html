@@ -142,7 +142,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const { error } = await sb.storage.from("gallery").upload(path, file);
     alert(error ? error.message : "Şəkil yükləndi: " + path);
   });
+})();(async () => {
+  const grid = document.getElementById("galleryGrid");
+  if (!grid) return;
+  const { data: files, error } = await sb.storage
+    .from("gallery")
+    .list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+  if (error || !files) return;
+  const imgs = files.filter((f) => f.name && !f.name.startsWith("."));
+  if (!imgs.length) return;
+  grid.innerHTML = imgs
+    .map((f) => {
+      const url = sb.storage.from("gallery").getPublicUrl(f.name).data.publicUrl;
+      return `<article class="photo"><img src="${url}" alt="${f.name}" loading="lazy"><div>${f.name}</div></article>`;
+    })
+    .join("");
 })();
+
 </script>
 
 
