@@ -68,7 +68,33 @@ document.addEventListener("DOMContentLoaded", () => {
     alert(error ? error.message : "Şəkil yükləndi.");
   });
 });
+</script><input type="file" id="galleryUpload" accept="image/*" style="display:none">
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const sb = window.supabase?.createClient(
+    "https://bdowardlbhoolkpaoajl.supabase.co",
+    window.SUPABASE_ANON_KEY || ""
+  );
+  const input = document.getElementById("galleryUpload");
+  document.querySelectorAll("button").forEach(el => {
+    if (el.textContent.trim().includes("İdarəetmə")) {
+      el.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const { data } = await sb.auth.getSession();
+        if (data?.session) input?.click();
+      }, { capture: true });
+    }
+  });
+  input?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !sb) return;
+    const { error } = await sb.storage.from("gallery").upload(`img-${Date.now()}-${file.name}`, file);
+    alert(error ? error.message : "Şəkil yükləndi.");
+  });
+});
 </script>
+
 
 
 
