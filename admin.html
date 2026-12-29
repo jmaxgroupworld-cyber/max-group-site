@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MAX GROUP — İdarəetmə</title>
+<style>body{font-family:system-ui,sans-serif;background:#07182d;color:#f6f8fb;max-width:520px;margin:auto;padding:18px}h1,h2{color:#f2d58b}input,textarea,select,button{width:100%;box-sizing:border-box;padding:12px;margin:0 0 10px;border-radius:7px;border:1px solid #526078;font:inherit}button{background:#d4aa55;color:#07182d;font-weight:700}.item{border:1px solid #526078;border-radius:9px;padding:12px;margin-bottom:10px}a{color:#f2d58b}</style></head>
+<body><h1>İdarəetmə</h1><p><a href="index.html">← Sayta qayıt</a></p><p id="msg"></p>
+<form id="login"><input name="email" type="email" placeholder="E-poçt" required><input name="password" type="password" placeholder="Parol" required><button>Daxil ol</button></form>
+<div id="panel" hidden>
+<form id="add"><select name="section"><option value="gallery">Qalereya</option><option value="projects">Layihələr</option></select><input name="title" placeholder="Başlıq" required><textarea name="description" placeholder="Təsvir (işin növü, yeri)"></textarea><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><button>Əlavə et</button></form>
+<h2>Əlavə edilənlər</h2><div id="list"></div><button id="out">Çıxış</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
+if(!window.supabase||!SUPABASE_URL.startsWith('https://')){say('Supabase hələ qoşulmayıb: config.js faylını doldurun.');$('login').hidden=true}
+else{
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+async function show(){
+ const {data:{session}}=await db.auth.getSession();
+ $('login').hidden=!!session;$('panel').hidden=!session;if(!session)return;
+ const {data,error}=await db.from('items').select('*').order('created_at',{ascending:false});
+ if(error)return say(error.message);
+ $('list').replaceChildren(...data.map(i=>{
+  const d=document.createElement('div');d.className='item';d.textContent=(i.section==='gallery'?'Qalereya: ':'Layihə: ')+i.title;
+  const b=document.createElement('button');b.textContent='Sil';b.onclick=async()=>{
+   if(!confirm('Silinsin?'))return;
+   const r=await db.from('items').delete().eq('id',i.id).select();
+   if(r.error||!r.data.length)return say(r.error?.message||'Silmək icazəniz yoxdur.');
+   if(i.image_path)await db.storage.from('media').remove([i.image_path]);
+   say('Silindi.');show()};
+  d.append(document.createElement('br'),b);return d}));
+}
+$('login').onsubmit=async e=>{e.preventDefault();const f=e.target;const {error}=await db.auth.signInWithPassword({email:f.email.value,password:f.password.value});say(error?error.message:'');show()};
+$('add').onsubmit=async e=>{
+ e.preventDefault();const f=e.target,btn=f.querySelector('button'),file=f.photo.files[0];
+ const section=f.section.value;if(section==='gallery'&&!file)return say('Qalereya üçün foto seçin.');
+ btn.disabled=true;say('Yüklənir…');
+ let path=null;
+ if(file){path=crypto.randomUUID()+'.'+file.name.split('.').pop().toLowerCase();const {error}=await db.storage.from('media').upload(path,file);if(error){btn.disabled=false;return say(error.message)}}
+ const {error}=await db.from('items').insert({section,title:f.elements.title.value,description:f.description.value,image_path:path});
+ btn.disabled=false;if(error)return say(error.message);
+ f.reset();say('Əlavə edildi.');show()};
+$('out').onclick=async()=>{await db.auth.signOut();show()};
+show();
+}
+</script></body></html>
