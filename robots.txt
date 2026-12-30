@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://max-group-site.pages.dev/sitemap.xml
